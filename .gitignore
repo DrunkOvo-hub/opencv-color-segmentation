@@ -1,0 +1,6 @@
+/build/
+/build-*/
+/output/
+*.exe
+*.obj
+*.dll
