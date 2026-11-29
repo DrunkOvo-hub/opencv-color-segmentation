@@ -1,6 +1,8 @@
-# OpenCV 彩球颜色分割
+# OpenCV 彩球颜色分割与框选
 
-把 ZIP 完整解压到 Ubuntu，在 VS Code 用「文件 → 打开文件夹」打开解压后的 `color_mask_demo`。打开的目录里应该同时看得到 `CMakeLists.txt`、`balls.png` 和 `src`。
+在 Ubuntu 下载或克隆本仓库，再用 VS Code 的「文件 → 打开文件夹」打开项目根目录。打开的目录里应该同时看得到 `CMakeLists.txt`、`balls.png` 和 `src`。
+
+本仓库是静态彩球图作业。红蓝视频考核位于 [opencv-red-blue-video](https://github.com/DrunkOvo-hub/opencv-red-blue-video)。
 
 ## 编译与运行
 
@@ -13,6 +15,8 @@ cmake --build build --parallel
 ```
 
 默认读入 `balls.png`，使用第二次调整后的阈值，把 `red_mask.png`、`green_mask.png`、`blue_mask.png` 写进 `output/`。打开其中一张图时，白色是检测到的目标像素，黑色是背景。
+
+程序还会从三张掩码中查找外轮廓，筛掉面积小于 1000 像素²的区域，再把红、绿、蓝矩形框画到原图副本上，保存为 `output/detection_result.png`。终端会打印三种颜色通过面积筛选的轮廓数量。相接的同色区域可能共用一个框。[查看彩球框选示例](examples/detection_result.png)
 
 ## 复现两次阈值调整
 
@@ -36,6 +40,9 @@ cmake --build build --parallel
 - `src/model/color_range.cpp` 集中写红、绿、蓝的 HSV 阈值，两次改动也在这个文件里。
 - `src/algorithm/color_segment_task.cpp` 把 BGR 转成 HSV，用一组上下限得到一张掩码。
 - `src/tool/image_output.cpp` 建立输出目录并保存 PNG。
-- `src/main.cpp` 依次调用各模块，用 `cv::bitwise_or()` 合并两张红色掩码，再保存结果。
+- `src/algorithm/contour_detection.cpp` 查找轮廓、按面积筛选并画出矩形框。
+- `src/config/detection_config.hpp` 保存最小轮廓面积。
+- `src/app/color_mask_demo.cpp` 调用读图、分割、框选和保存模块，用 `cv::bitwise_or()` 合并两张红色掩码。
+- `src/main.cpp` 调用程序入口。
 
 完成作业时，保留自己在 Ubuntu 的编译终端和运行结果截图。推送 GitHub 时，`.gitignore` 会排除构建目录和本地输出目录。
