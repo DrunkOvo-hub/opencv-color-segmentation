@@ -17,6 +17,19 @@ cmake --build build --parallel "$(nproc)"
 
 提交 ZIP 已包含输入视频。通过 GitHub 获取源码时，将考核原片保存为 `demo/input/final_assessment_red_blue.mp4`，或把原片相对于项目目录的路径作为第一个参数。直接运行 `./build/color_mask_demo` 会使用上述默认路径。
 
+## 源码分工
+
+| 文件 | 职责 |
+| --- | --- |
+| `src/main.cpp` | 读取命令行参数，启动任务，显示错误 |
+| `src/app/video_task.cpp` | 串起逐帧检测、视频输出、抽帧和统计 |
+| `src/device/video_io.cpp` | 打开输入视频，读取帧率和帧数，创建视频输出 |
+| `src/model/detection_config.hpp` | 集中保存 HSV 阈值、面积比例、形态学参数和框线宽度 |
+| `src/algorithm/color_detector.cpp` | 生成红蓝掩码、查找轮廓并画出对应色框 |
+| `src/tool/result_images.cpp` | 抽取并保存掩码和关键帧图 |
+
+从 `main.cpp` 跟进 `processVideo` 可以看到完整调用顺序。需要调色时直接打开 `src/model/detection_config.hpp`。
+
 ## 处理流程
 
 1. `cv::VideoCapture` 按顺序读取视频帧，并获取输入帧率。输出分辨率取自首帧。
@@ -27,7 +40,7 @@ cmake --build build --parallel "$(nproc)"
 
 ## 参数与调节依据
 
-参数集中在 `src/color_detector.cpp`。OpenCV 的 H 取值为 0–179，S 和 V 取值为 0–255。上下限均包含在区间内。
+参数集中在 `src/model/detection_config.hpp`。OpenCV 的 H 取值为 0–179，S 和 V 取值为 0–255。上下限均包含在区间内。
 
 | 颜色 | H | S | V |
 | --- | --- | --- | --- |
@@ -41,7 +54,7 @@ cmake --build build --parallel "$(nproc)"
 
 ## 输出和效果
 
-已在 Ubuntu 22.04.5 LTS、GCC 11.4 和 OpenCV 4.5.4 下编译并运行。原片和成品均可解码 356 帧。红框出现 356 帧，蓝框出现 329 帧，无目标帧为 0。
+提交包内的结果由 Ubuntu 22.04.5 LTS、GCC 11.4 和 OpenCV 4.5.4 生成。原片和成品均可解码 356 帧。红框出现 356 帧，蓝框出现 329 帧，无目标帧为 0。
 
 提交 ZIP 保留程序直接生成的标注视频。GitHub 中的标注视频压缩了码率，帧数、帧率和分辨率保持一致。
 

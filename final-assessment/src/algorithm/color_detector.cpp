@@ -1,4 +1,6 @@
-#include "color_detector.hpp"
+#include "algorithm/color_detector.hpp"
+
+#include "model/detection_config.hpp"
 
 #include <opencv2/imgproc.hpp>
 #if CV_VERSION_MAJOR >= 5
@@ -9,26 +11,12 @@
 
 namespace {
 
-struct HsvRange {
-    cv::Scalar lower;
-    cv::Scalar upper;
-};
-
-const HsvRange redLow{{0, 105, 50}, {10, 255, 255}};
-const HsvRange redHigh{{165, 105, 50}, {179, 255, 255}};
-const HsvRange blue{{106, 128, 40}, {132, 255, 255}};
-
-constexpr double minContourAreaFraction = 0.012;
-constexpr int closeKernelSize = 17;
-constexpr int openKernelSize = 9;
-constexpr int boxThickness = 6;
-
 void cleanMask(cv::Mat& mask)
 {
     static const cv::Mat closeKernel = cv::getStructuringElement(
-        cv::MORPH_ELLIPSE, {closeKernelSize, closeKernelSize});
+        cv::MORPH_ELLIPSE, {detectionConfig::closeKernelSize, detectionConfig::closeKernelSize});
     static const cv::Mat openKernel = cv::getStructuringElement(
-        cv::MORPH_ELLIPSE, {openKernelSize, openKernelSize});
+        cv::MORPH_ELLIPSE, {detectionConfig::openKernelSize, detectionConfig::openKernelSize});
     cv::morphologyEx(mask, mask, cv::MORPH_OPEN, openKernel);
     cv::morphologyEx(mask, mask, cv::MORPH_CLOSE, closeKernel);
 }
@@ -47,7 +35,7 @@ cv::Rect findMainBox(const cv::Mat& mask)
             largestContour = &contour;
         }
     }
-    if (largestArea < minContourAreaFraction * mask.total() || !largestContour) {
+    if (largestArea < detectionConfig::minContourAreaFraction * mask.total() || !largestContour) {
         return {};
     }
     return cv::boundingRect(*largestContour);
@@ -62,10 +50,10 @@ ColorDetections detectColors(const cv::Mat& frame)
 
     ColorDetections detections;
     cv::Mat highRedMask;
-    cv::inRange(hsv, redLow.lower, redLow.upper, detections.redMask);
-    cv::inRange(hsv, redHigh.lower, redHigh.upper, highRedMask);
+    cv::inRange(hsv, detectionConfig::redLow.lower, detectionConfig::redLow.upper, detections.redMask);
+    cv::inRange(hsv, detectionConfig::redHigh.lower, detectionConfig::redHigh.upper, highRedMask);
     cv::bitwise_or(detections.redMask, highRedMask, detections.redMask);
-    cv::inRange(hsv, blue.lower, blue.upper, detections.blueMask);
+    cv::inRange(hsv, detectionConfig::blue.lower, detectionConfig::blue.upper, detections.blueMask);
 
     cleanMask(detections.redMask);
     cleanMask(detections.blueMask);
@@ -77,9 +65,9 @@ ColorDetections detectColors(const cv::Mat& frame)
 void drawDetections(cv::Mat& frame, const ColorDetections& detections)
 {
     if (!detections.redBox.empty()) {
-        cv::rectangle(frame, detections.redBox, {0, 0, 255}, boxThickness);
+        cv::rectangle(frame, detections.redBox, {0, 0, 255}, detectionConfig::boxThickness);
     }
     if (!detections.blueBox.empty()) {
-        cv::rectangle(frame, detections.blueBox, {255, 0, 0}, boxThickness);
+        cv::rectangle(frame, detections.blueBox, {255, 0, 0}, detectionConfig::boxThickness);
     }
 }
